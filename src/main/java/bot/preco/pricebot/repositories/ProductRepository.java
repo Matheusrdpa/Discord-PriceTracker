@@ -7,4 +7,5 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product,Long> {
     Optional<Product> findByUrl(String url);
+    void deleteByUrl(String url);
 }

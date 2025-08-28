@@ -2,6 +2,7 @@ package bot.preco.pricebot.botUtil;
 
 import bot.preco.pricebot.models.Product;
 import bot.preco.pricebot.repositories.ProductRepository;
+import bot.preco.pricebot.services.ProductService;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jsoup.Jsoup;
@@ -14,23 +15,20 @@ import java.util.Optional;
 
 @Component
 public class DiscordBotListener extends ListenerAdapter {
-    private ProductRepository productRepository;
+    private ProductService productService;
 
-    public DiscordBotListener(ProductRepository productRepository) {
-        this.productRepository = productRepository;
+    public DiscordBotListener(ProductService productService) {
+        this.productService = productService;
     }
 
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
         if (event.getAuthor().isBot()) return;
-
         String message = event.getMessage().getContentRaw();
-
         if(message.startsWith("!add")) {
-
             String url = message.substring("!add ".length());
 
-            Optional<Product> existingProduct = productRepository.findByUrl(url);
+            Optional<Product> existingProduct = productService.findByUrl(url);
 
             if(existingProduct.isPresent()) {
                 event.getChannel().sendMessage("Este produto ja está sendo monitorado").queue();
@@ -38,14 +36,18 @@ public class DiscordBotListener extends ListenerAdapter {
                 try {
                     Product product = getInfo(url);
                     product.setChannelId(event.getChannel().getIdLong());
-                    productRepository.save(product);
+                    productService.save(product);
                     event.getChannel().sendMessage("Esse produto começou a ser monitorado! :)").queue();
 
                 } catch (IOException e) {
                     event.getChannel().sendMessage("Verifique se a url está correta.").queue();
+                    System.out.println(e.getMessage());
                 }
             }
-
+        }
+        if (message.startsWith("!remove")) {
+            String url = message.substring("!remove ".length());
+            productService.deleteByUrl(url);
         }
     }
 

@@ -7,29 +7,28 @@ import org.jsoup.nodes.Document;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
-
 @Component
 public class PriceTracker {
 
-    private ProductRepository productRepository;
+    private ProductService productService;
     private BotService botService;
 
-    public PriceTracker(ProductRepository productRepository, BotService botService) {
-        this.productRepository = productRepository;
+    public PriceTracker(ProductService productService, BotService botService) {
+        this.productService = productService;
         this.botService = botService;
     }
 
-    @Scheduled(fixedRate = 1000 * 60 * 60)
+    @Scheduled(fixedRate = 1000 * 60)
     public void runJsoup() {
-        List<Product> products = productRepository.findAll();
+        List<Product> products = productService.findAll();
+
         if (products.isEmpty()) {
-            System.out.println("Nenhum produto encontrado na base de dados. O rastreador irá esperar.");
+            System.out.println("Nenhum produto encontrado no banco de dados.");
             return;
         }
 
@@ -55,13 +54,13 @@ public class PriceTracker {
 
                 if (product.getCashPrice() == null) {
                     product.setCashPrice(currentCashPrice);
-                    productRepository.save(product);
+                    productService.save(product);
                 } else if (currentCashPrice < product.getCashPrice() || currentCashPrice > product.getCashPrice()) {
                     botService.sendMessage(product.getChannelId(),
-                             "Novo preço do produto: R$" + currentCashPrice + "Antes era: R$" + product.getCashPrice() + "\n" + "Link: " + product.getUrl()
+                             "Novo preço do produto: R$" + currentCashPrice + " Antes era: R$ " + product.getCashPrice() + "\n" + " Link: " + product.getUrl()
                     );
                     product.setCashPrice(currentCashPrice);
-                    productRepository.save(product);
+                    productService.save(product);
                 }
 
             }catch (IOException e){
@@ -70,7 +69,7 @@ public class PriceTracker {
 
             try {
                 int randomDelay = new Random().nextInt(5001) + 1000;
-                System.out.println("Aguardando " + (randomDelay * 1000) + " segundos");
+                System.out.println("Aguardando " + randomDelay/1000 + " segundos");
                 Thread.sleep(randomDelay);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
